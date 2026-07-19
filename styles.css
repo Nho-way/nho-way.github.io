@@ -130,6 +130,13 @@ body {
 }
 .social-button.mail:hover svg { filter: drop-shadow(0 0 8px rgba(255, 140, 66, 0.8)); }
 
+/* Hello World Section */
+.hello-world {
+    max-width: 1200px;
+    margin: 40px auto 200px auto;
+    padding: 0 60px;
+}
+
 /* Projects Section */
 .projects-section {
     background: #fafafa;
