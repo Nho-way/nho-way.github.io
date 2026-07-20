@@ -11,7 +11,7 @@ if (!gl) {
 const CONFIG = {
     // Background shader
     speed:              0.02,
-    maxPixels:          1280 * 720,
+    maxPixels:          1920 * 1080,
 
     // Animation timing (seconds)
     introDuration:      3.5,
@@ -32,7 +32,7 @@ const CONFIG = {
     starDepthMin:     0.6,
     starDepthMax:     1.4,
     twinkleSpeedMin:  0.8,
-    twinkleSpeedMax:  2.5,
+    twinkleSpeedMax:  3.2,
     starJitterScale:  1.2,
 
     // Font sizing
@@ -163,8 +163,9 @@ const starVertexShaderSource = `
 
         // Twinkle effect
         float twinkle = sin(u_time * a_twinkleSpeed + a_twinklePhase);
-        float twinkleAlpha = 0.75 + (0.5 + twinkle * 0.27 - 0.75) * u_twinkleIntensity;
-        float twinkleSize = a_size + (a_size * (0.85 + twinkle * 0.18) - a_size) * u_twinkleIntensity;
+        float dip = max(0.0, -twinkle);
+        float twinkleAlpha = mix(0.9, 0.9 - dip * dip * 0.58, u_twinkleIntensity);
+        float twinkleSize = a_size * mix(1.0, 1.0 - dip * 0.12, u_twinkleIntensity);
 
         // Scale quad by star size (glow radius), position at star location
         vec2 screenPos = pos + (a_quadPos * twinkleSize * 2.5);
@@ -345,13 +346,16 @@ loopButton.addEventListener('click', () => {
 
 function resize() {
     const container = canvas.parentElement;
+    const dpr = window.devicePixelRatio || 1;
     const displayWidth = container.offsetWidth;
     const displayHeight = container.offsetHeight;
-    const pixels = displayWidth * displayHeight;
+    const physWidth = Math.floor(displayWidth * dpr);
+    const physHeight = Math.floor(displayHeight * dpr);
+    const pixels = physWidth * physHeight;
     const scale = pixels > CONFIG.maxPixels ? Math.sqrt(CONFIG.maxPixels / pixels) : 1;
 
-    canvas.width = Math.floor(displayWidth * scale);
-    canvas.height = Math.floor(displayHeight * scale);
+    canvas.width = Math.floor(physWidth * scale);
+    canvas.height = Math.floor(physHeight * scale);
     gl.viewport(0, 0, canvas.width, canvas.height);
 
     generateNameStars();
@@ -391,10 +395,12 @@ function generateNameStars() {
     offscreen.height = displayHeight;
 
     // Match CSS content-box layout: max-width applies to content, padding is added on top
-    const totalElementWidth = Math.min(CONFIG.contentMaxWidth + CONFIG.contentPadding * 2, displayWidth);
+    const isMobile = displayWidth <= 789;
+    const padding = isMobile ? 5 : CONFIG.contentPadding;
+    const totalElementWidth = Math.min(CONFIG.contentMaxWidth + padding * 2, displayWidth);
     const containerLeft = Math.max(0, (displayWidth - totalElementWidth) / 2);
-    const textX = containerLeft + CONFIG.contentPadding;
-    const availableWidth = totalElementWidth - CONFIG.contentPadding * 2;
+    const textX = containerLeft + padding;
+    const availableWidth = totalElementWidth - padding * 2;
 
     let fontSize = Math.min(displayWidth / CONFIG.fontSizeDivisor, CONFIG.fontSizeMax);
     offCtx.font = `bold ${fontSize}px Arial`;
@@ -427,7 +433,9 @@ function generateNameStars() {
                 const jitterY = (Math.random() - 0.5) * CONFIG.starSampleStep * CONFIG.starJitterScale;
 
                 positions.push(x + jitterX, y + jitterY);
-                sizes.push(Math.random() * (CONFIG.starSizeMax - CONFIG.starSizeMin) + CONFIG.starSizeMin);
+                const sizeMin = isMobile ? 0.7 : CONFIG.starSizeMin;
+                const sizeMax = isMobile ? 2.2 : CONFIG.starSizeMax;
+                sizes.push(Math.random() * (sizeMax - sizeMin) + sizeMin);
                 depths.push(Math.random() * (CONFIG.starDepthMax - CONFIG.starDepthMin) + CONFIG.starDepthMin);
                 colors.push(starColor[0], starColor[1], starColor[2]);
                 twinklePhases.push(Math.random() * Math.PI * 2);

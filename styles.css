@@ -95,7 +95,6 @@ body {
 
 .social-button:hover::before {
     opacity: 1;
-    transform: scale(1.2);
 }
 
 .social-button svg {
@@ -209,6 +208,10 @@ body {
 @media (max-width: 789px) {
     .star-container {
         height: 75vh;
+    }
+
+    .hello-world {
+        padding: 0 15px;
     }
 
     .hello-world h2 {
