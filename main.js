@@ -36,9 +36,10 @@ const CONFIG = {
     starJitterScale:  1.2,
 
     // Font sizing
-    fontSizeDivisor:      5,
-    fontSizeMax:          250,
-    textWidthThreshold:   0.92,
+    fontSizeDivisor:      7,
+    fontSizeMax:          180,
+    contentMaxWidth:      1200,
+    contentPadding:       60,
 };
 
 // ── WebGL2 / WebGL1 adapters ──────────────────────────────────────────
@@ -389,18 +390,24 @@ function generateNameStars() {
     offscreen.width = displayWidth;
     offscreen.height = displayHeight;
 
+    // Match CSS content-box layout: max-width applies to content, padding is added on top
+    const totalElementWidth = Math.min(CONFIG.contentMaxWidth + CONFIG.contentPadding * 2, displayWidth);
+    const containerLeft = Math.max(0, (displayWidth - totalElementWidth) / 2);
+    const textX = containerLeft + CONFIG.contentPadding;
+    const availableWidth = totalElementWidth - CONFIG.contentPadding * 2;
+
     let fontSize = Math.min(displayWidth / CONFIG.fontSizeDivisor, CONFIG.fontSizeMax);
     offCtx.font = `bold ${fontSize}px Arial`;
     const textWidth = offCtx.measureText(text).width;
-    if (textWidth > displayWidth * CONFIG.textWidthThreshold) {
-        fontSize *= (displayWidth * CONFIG.textWidthThreshold) / textWidth;
+    if (textWidth > availableWidth) {
+        fontSize *= availableWidth / textWidth;
         offCtx.font = `bold ${fontSize}px Arial`;
     }
 
-    offCtx.textAlign = 'center';
+    offCtx.textAlign = 'left';
     offCtx.textBaseline = 'middle';
     offCtx.fillStyle = 'white';
-    offCtx.fillText(text, displayWidth / 2, displayHeight / 2);
+    offCtx.fillText(text, textX, displayHeight / 2);
 
     const imageData = offCtx.getImageData(0, 0, displayWidth, displayHeight);
     const data = imageData.data;
